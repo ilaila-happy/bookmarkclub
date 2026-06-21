@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>bookmarkclub - 독서 기록의 온도</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500;600;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+    <script>
+      const firebaseConfig = {
+        apiKey: "AIzaSyCqK9bVDPekXVYWq5qxUaXCtzZ5xtC_D5w",
+        authDomain: "bbookmark-d94f7.firebaseapp.com",
+        projectId: "bbookmark-d94f7",
+        storageBucket: "bbookmark-d94f7.firebasestorage.app",
+        messagingSenderId: "263884173731",
+        appId: "1:263884173731:web:351c9b6d7ecf8c26da2a16",
+        measurementId: "G-2EFY5ZD266"
+      };
+
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.firestore();
+      console.log('✅ Firebase 연결 완료!');
+    </script>
+    
+    <style>
+        :root {
+            --bg-cream: #FFFDE7;
+            --bg-warm: #FFF9C4;
+            --text-primary: #2C2416;
+            --text-secondary: #6B5E4F;
+            --text-muted: #9B8E7E;
+            --accent-rose: #D4A5A5;
+            --accent-rose-deep: #B86B6B;
+            --accent-sage: #A3B5A6;
+            --accent-amber: #C4956A;
+            --border-soft: #E8E0CD;
+            --border-warm: #D4C8A8;
+            --shadow-sm: 0 1px 3px rgba(44,36,22,0.06);
+            --shadow-md: 0 4px 16px rgba(44,36,22,0.08);
+            --shadow-lg: 0 8px 32px rgba(44,36,22,0.12);
+            --radius-sm: 10px; --radius-md: 16px; --radius-lg: 24px;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; }
+        body { background:var(--bg-cream); font-family:'IBM Plex Sans KR','Noto Serif KR',serif; color:var(--text-primary); min-height:100vh; line-height:1.7; letter-spacing:-0.01em; }
+        body::before { content:''; position:fixed; top:-50%; left:-50%; width:200%; height:200%; background:radial-gradient(ellipse at 20% 20%,rgba(212,165,165,0.10) 0%,transparent 50%),radial-gradient(ellipse at 80% 60%,rgba(163,181,166,0.08) 0%,transparent 50%),radial-gradient(ellipse at 50% 80%,rgba(196,149,106,0.06) 0%,transparent 50%); z-index:-1; pointer-events:none; }
+        .door-overlay { position:fixed; inset:0; background:var(--bg-cream); z-index:99999; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:20px; }
+        .door-logo { font-family:'Noto Serif KR',serif; font-size:13px; letter-spacing:0.35em; color:var(--text-muted); }
+        .door-card-wrapper { background:white; border-radius:var(--radius-lg); padding:44px 36px; box-shadow:var(--shadow-lg); text-align:center; max-width:360px; width:92%; border:1px solid var(--border-soft); }
+        .door-icon { font-size:44px; margin-bottom:14px; display:block; }
+        .door-title { font-family:'Noto Serif KR',serif; font-size:22px; font-weight:600; color:var(--text-primary); margin-bottom:2px; }
+        .door-subtitle { font-size:12px; color:var(--text-muted); margin-bottom:24px; }
+        .door-input { width:100%; padding:13px 18px; border:2px solid var(--border-soft); border-radius:var(--radius-md); font-size:20px; text-align:center; letter-spacing:12px; font-family:'IBM Plex Sans KR',sans-serif; outline:none; transition:all 0.25s; background:var(--bg-warm); color:var(--text-primary); }
+        .door-input:focus { border-color:var(--accent-amber); background:white; box-shadow:0 0 0 4px rgba(196,149,106,0.08); }
+        .door-error { color:#C06060; font-size:12px; margin-top:6px; display:none; }
+        .door-buttons { display:flex; gap:8px; margin-top:18px; }
+        .btn-door { flex:1; padding:12px 0; border-radius:var(--radius-md); font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s; border:none; font-family:'IBM Plex Sans KR',sans-serif; }
+        .btn-door-enter { background:var(--accent-amber); color:white; }
+        .btn-door-enter:hover { background:#B88050; transform:translateY(-1px); box-shadow:var(--shadow-md); }
+        .btn-door-close { background:var(--bg-warm); color:var(--text-secondary); }
+        .main-header { position:sticky; top:0; z-index:100; background:rgba(255,253,231,0.85); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-bottom:1px solid var(--border-soft); padding:12px 20px; display:flex; align-items:center; justify-content:space-between; }
+        .header-logo { font-family:'Noto Serif KR',serif; font-size:17px; font-weight:600; color:var(--text-primary); }
+        .header-logo span { color:var(--accent-amber); }
+        .header-actions { display:flex; gap:8px; align-items:center; }
+        .btn-icon { width:36px; height:36px; border-radius:50%; border:1.5px solid var(--border-soft); background:white; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:15px; transition:all 0.2s; color:var(--text-secondary); position:relative; }
+        .btn-icon:hover { background:var(--bg-warm); border-color:var(--accent-amber); color:var(--accent-amber); }
+        .btn-icon.playing { background:var(--accent-amber); color:white; border-color:var(--accent-amber); animation:pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(196,149,106,0.4); } 50% { box-shadow:0 0 0 8px rgba(196,149,106,0); } }
+        .btn-icon.playing::after { content:'♪'; position:absolute; top:-4px; right:-4px; font-size:10px; animation:note 1s infinite; }
+        @keyframes note { 0%,100% { opacity:1; transform:translateY(0); } 50% { opacity:0.5; transform:translateY(-3px); } }
+        .main-container { margin:0 auto; padding:0 16px 80px; width:100%; max-width:100%; }
+        @media(min-width:480px) { .main-container { max-width:460px; padding:0 20px 80px; } }
+        @media(min-width:768px) { .main-container { max-width:720px; padding:0 24px 100px; } }
+        @media(min-width:1024px) { .main-container { max-width:820px; padding:0 32px 100px; } }
+        .nav-scroll { display:flex; gap:5px; overflow-x:auto; padding:14px 0; -ms-overflow-style:none; scrollbar-width:none; }
+        .nav-scroll::-webkit-scrollbar { display:none; }
+        .nav-tab { flex-shrink:0; padding:8px 16px; border-radius:100px; font-size:12px; font-weight:500; cursor:pointer; transition:all 0.25s; border:1.5px solid var(--border-soft); background:white; color:var(--text-secondary); white-space:nowrap; font-family:'IBM Plex Sans KR',sans-serif; }
+        .nav-tab:hover { border-color:var(--accent-amber); color:var(--accent-amber); background:var(--bg-warm); }
+        .nav-tab.active { background:var(--text-primary); color:white; border-color:var(--text-primary); font-weight:600; box-shadow:var(--shadow-md); }
+        .search-wrap { position:relative; margin-bottom:18px; }
+        .search-input { width:100%; padding:13px 18px 13px 44px; border:2px solid var(--border-soft); border-radius:100px; font-size:13px; outline:none; transition:all 0.25s; background:white; color:var(--text-primary); font-family:'IBM Plex Sans KR',sans-serif; }
+        .search-input:focus { border-color:var(--accent-amber); box-shadow:0 0 0 4px rgba(196,149,106,0.06); }
+        .search-icon { position:absolute; left:16px; top:50%; transform:translateY(-50%); font-size:15px; color:var(--text-muted); pointer-events:none; }
+        .card { background:white; border-radius:var(--radius-md); padding:20px; box-shadow:var(--shadow-sm); border:1px solid var(--border-soft); transition:all 0.25s; margin-bottom:14px; }
+        .card:hover { box-shadow:var(--shadow-md); border-color:var(--border-warm); }
+        .card-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; flex-wrap:wrap; gap:6px; }
+        .card-title { font-family:'Noto Serif KR',serif; font-size:16px; font-weight:600; color:var(--text-primary); line-height:1.5; cursor:pointer; }
+        .card-title:hover { color:var(--accent-amber); }
+        .card-meta { font-size:10px; color:var(--text-muted); display:flex; gap:8px; align-items:center; flex-shrink:0; }
+        .card-body { font-size:13px; line-height:1.8; color:var(--text-secondary); margin-bottom:14px; }
+        .card-body img { max-width:100%; border-radius:var(--radius-sm); margin:6px 0; }
+        .badge-pin { display:inline-flex; align-items:center; gap:2px; background:var(--accent-rose); color:white; font-size:10px; padding:2px 8px; border-radius:100px; font-weight:600; margin-right:4px; }
+        .badge-admin { display:inline-flex; align-items:center; gap:2px; background:linear-gradient(135deg,#F9A825,#FFD54F); color:#5D4037; font-size:10px; padding:2px 8px; border-radius:100px; font-weight:700; margin-right:4px; }
+        .btn-group { display:flex; gap:6px; flex-wrap:wrap; padding-top:14px; border-top:1px solid var(--border-soft); position:relative; z-index:2; }
+        .btn-sm { padding:8px 14px; border-radius:100px; font-size:12px; cursor:pointer; transition:all 0.2s; border:1.5px solid var(--border-soft); background:white; color:var(--text-secondary); font-family:'IBM Plex Sans KR',sans-serif; display:inline-flex; align-items:center; gap:3px; pointer-events:auto; }
+        .btn-sm:hover { background:var(--bg-warm); border-color:var(--accent-amber); }
+        .btn-like { background:#FFF0F0; border-color:#F0D0D0; color:var(--accent-rose-deep); }
+        .btn-bookmark.active { background:#FFF8EC; border-color:var(--accent-amber); color:var(--accent-amber); }
+        .comment-section { background:var(--bg-warm); border-radius:var(--radius-sm); padding:14px; margin-top:10px; }
+        .comment-title { font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:10px; }
+        .comment-item { padding:8px 0; border-bottom:1px solid var(--border-soft); font-size:13px; position:relative; z-index:1; }
+        .comment-item:last-child { border-bottom:none; }
+        .comment-nick { font-weight:600; color:var(--text-primary); margin-right:6px; }
+        .comment-text { color:var(--text-secondary); line-height:1.6; }
+        .reply-item { margin-left:16px; padding:6px 12px; background:white; border-radius:8px; margin-top:4px; font-size:12px; position:relative; z-index:1; }
+        .reaction-row { display:flex; gap:4px; margin-top:6px; flex-wrap:wrap; }
+        .reaction-dot { padding:4px 10px; border-radius:100px; font-size:11px; cursor:pointer; border:1px solid var(--border-soft); background:white; transition:all 0.2s; -webkit-tap-highlight-color:rgba(0,0,0,0); user-select:none; touch-action:manipulation; pointer-events:auto; min-height:32px; }
+        .reaction-dot.active { background:#FFF3CD; border-color:#FFC107; }
+        .comment-input-row { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+        .input-mini { padding:8px 12px; border:1.5px solid var(--border-soft); border-radius:100px; font-size:12px; outline:none; font-family:'IBM Plex Sans KR',sans-serif; transition:all 0.2s; min-width:0; flex:1; min-height:38px; }
+        .input-mini:focus { border-color:var(--accent-amber); }
+        .btn-mini { padding:8px 16px; border-radius:100px; font-size:12px; font-weight:600; cursor:pointer; border:none; background:var(--accent-amber); color:white; white-space:nowrap; font-family:'IBM Plex Sans KR',sans-serif; -webkit-tap-highlight-color:rgba(0,0,0,0); user-select:none; touch-action:manipulation; pointer-events:auto; min-height:38px; }
+        .btn-mini:hover { background:#B88050; }
+        .btn-mini-ghost { background:transparent; color:var(--accent-amber); border:1.5px solid var(--accent-amber); pointer-events:auto; }
+        .btn-mini-danger { background:transparent; color:#C06060; border:1.5px solid #C06060; font-size:11px; padding:5px 10px; margin-left:4px; position:relative; z-index:2; pointer-events:auto; cursor:pointer; min-height:32px; }
+        .modal-overlay { position:fixed; inset:0; background:rgba(44,36,22,0.5); z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(4px); }
+        .modal-card { background:white; border-radius:var(--radius-lg); width:100%; max-width:440px; max-height:88vh; display:flex; flex-direction:column; box-shadow:var(--shadow-lg); overflow:hidden; }
+        .modal-header { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border-soft); font-family:'Noto Serif KR',serif; font-weight:600; font-size:15px; }
+        .modal-body { flex:1; overflow-y:auto; padding:18px 20px; }
+        .modal-close { width:30px; height:30px; border-radius:50%; border:none; background:var(--bg-warm); cursor:pointer; font-size:15px; display:flex; align-items:center; justify-content:center; color:var(--text-muted); transition:all 0.2s; }
+        .editor-input { width:100%; padding:11px 14px; border:2px solid var(--border-soft); border-radius:var(--radius-sm); font-size:13px; margin-bottom:8px; outline:none; font-family:'IBM Plex Sans KR',sans-serif; transition:all 0.2s; }
+        .editor-input:focus { border-color:var(--accent-amber); }
+        .block-editor-area { border:2px dashed var(--border-warm); border-radius:var(--radius-md); padding:12px; min-height:120px; background:var(--bg-warm); margin-bottom:8px; transition:all 0.2s; }
+        .block-editor-area.drag-over { border-color:var(--accent-amber); background:rgba(196,149,106,0.05); }
+        .block-item { background:white; border-radius:var(--radius-sm); padding:10px; margin-bottom:8px; border:1px solid var(--border-soft); cursor:grab; position:relative; transition:all 0.2s; display:flex; align-items:flex-start; gap:8px; }
+        .block-item:active { cursor:grabbing; }
+        .block-item.dragging { opacity:0.4; transform:scale(0.98); box-shadow:var(--shadow-md); }
+        .block-item .drag-handle { color:var(--text-muted); font-size:14px; cursor:grab; padding:4px; flex-shrink:0; }
+        .block-item .block-content { flex:1; min-width:0; }
+        .block-item .block-content img { max-width:100%; border-radius:8px; display:block; }
+        .block-item .block-content .text-block { min-height:30px; padding:4px 8px; outline:none; font-size:13px; line-height:1.7; }
+        .block-item .block-content .text-block:empty:before { content:'텍스트를 입력하세요...'; color:var(--text-muted); }
+        .block-item .block-delete { position:absolute; top:-8px; right:-8px; width:22px; height:22px; border-radius:50%; background:#E8A0A0; color:white; border:none; cursor:pointer; font-size:11px; display:flex; align-items:center; justify-content:center; z-index:5; transition:all 0.2s; pointer-events:auto; }
+        .block-item .block-delete:hover { background:#C06060; }
+        .block-item .resize-handle { position:absolute; bottom:2px; right:2px; width:16px; height:16px; background:var(--accent-amber); border-radius:4px; cursor:nwse-resize; opacity:0; transition:opacity 0.2s; z-index:5; pointer-events:auto; }
+        .block-item:hover .resize-handle { opacity:0.8; }
+        .block-item .image-wrapper { position:relative; display:inline-block; }
+        .block-toolbar { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+        .block-toolbar .btn-sm { font-size:11px; padding:7px 14px; }
+        .gacha-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:20px; }
+        @media(min-width:480px) { .gacha-grid { grid-template-columns:repeat(4,1fr); gap:24px; } }
+        @media(min-width:768px) { .gacha-grid { grid-template-columns:repeat(4,1fr); gap:28px; } }
+        .gacha-item { text-align:center; cursor:pointer; padding:20px 10px; border-radius:50%; width:95px; height:95px; margin:0 auto; background:radial-gradient(circle at 35% 35%, rgba(255,255,255,0.95) 0%, rgba(240,220,220,0.6) 35%, rgba(220,190,190,0.5) 60%, rgba(200,170,170,0.6) 100%); box-shadow:inset 0 -6px 15px rgba(0,0,0,0.12), inset 0 6px 15px rgba(255,255,255,0.9), 0 8px 25px rgba(0,0,0,0.18), 0 3px 8px rgba(0,0,0,0.12); border:3px solid rgba(210,190,190,0.7); display:flex; flex-direction:column; align-items:center; justify-content:center; transition:all 0.3s; position:relative; overflow:visible; }
+        .gacha-item::before { content:''; position:absolute; bottom:-10px; left:50%; transform:translateX(-50%); width:24px; height:16px; background:linear-gradient(to bottom, #D4A5A5, #E8C8C8, #C09898, #D4A5A5); border-radius:5px 5px 12px 12px; border:2px solid #B08080; z-index:2; box-shadow:0 2px 4px rgba(0,0,0,0.3), inset 0 1px 2px rgba(255,255,255,0.6); }
+        .gacha-item::after { content:''; position:absolute; bottom:6px; left:50%; transform:translateX(-50%); width:4px; height:12px; background:linear-gradient(to right, #C09898, #E0C0C0, #C09898); border-radius:2px; z-index:1; box-shadow:0 1px 2px rgba(0,0,0,0.3); }
+        .gacha-item .capsule-highlight { position:absolute; top:14px; left:20px; width:20px; height:12px; background:rgba(255,255,255,0.8); border-radius:50%; transform:rotate(-30deg); z-index:0; pointer-events:none; }
+        .gacha-item .capsule-line { position:absolute; top:50%; left:8px; right:8px; height:2px; background:rgba(210,190,190,0.6); transform:translateY(-50%); z-index:0; pointer-events:none; border-radius:1px; }
+        .gacha-item:hover { transform:scale(1.08); box-shadow:inset 0 -6px 15px rgba(0,0,0,0.15), inset 0 6px 15px rgba(255,255,255,0.95), 0 10px 30px rgba(0,0,0,0.22), 0 4px 10px rgba(0,0,0,0.14); }
+        .gacha-item.spinning { pointer-events:none; animation: capsuleShake 0.4s ease-in-out; }
+        .gacha-item.spinning::before { animation: handleSpin 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55); }
+        .gacha-item.spinning::after { animation: handleSpin 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55) 0.05s; }
+        @keyframes capsuleShake { 0%,100% { transform:scale(1); } 25% { transform:scale(1.06) rotate(-3deg); } 75% { transform:scale(1.06) rotate(3deg); } }
+        @keyframes handleSpin { 0% { transform:translateX(-50%) rotate(0deg); } 100% { transform:translateX(-50%) rotate(360deg); } }
+        .gacha-item .gacha-emoji { font-size:20px; display:block; z-index:3; position:relative; text-shadow:0 1px 2px rgba(0,0,0,0.1); }
+        .gacha-item .gacha-label { font-size:8px; font-weight:700; color:var(--text-primary); line-height:1.2; z-index:3; margin-top:2px; position:relative; text-shadow:0 1px 0 rgba(255,255,255,0.5); }
+        .gacha-item .gacha-category-text { font-size:7px; color:var(--text-muted); z-index:3; position:relative; font-weight:500; }
+        .gacha-result-card { background:linear-gradient(135deg,#FFFDF7,#FFF8EC); border:2px solid var(--accent-amber); border-radius:var(--radius-md); padding:20px 14px; text-align:center; margin-top:12px; animation: fadeInUp 0.5s ease-out; }
+        @keyframes fadeInUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        .debate-bubble { padding:10px 14px; border-radius:var(--radius-md); font-size:12px; line-height:1.7; max-width:82%; }
+        .debate-bubble.ai { background:var(--bg-warm); color:var(--text-primary); }
+        .debate-bubble.user { background:var(--accent-amber); color:white; margin-left:auto; }
+        .postit-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+        @media(min-width:480px) { .postit-grid { grid-template-columns:repeat(3,1fr); gap:12px; } }
+        .postit-note { background:#FFFDE7; padding:14px 12px; border-radius:3px; box-shadow:2px 3px 8px rgba(0,0,0,0.10); font-size:11px; min-height:70px; position:relative; transform:rotate(-0.5deg); font-family:'Noto Serif KR',serif; }
+        .postit-note:nth-child(even) { transform:rotate(0.8deg); background:#FFF9C4; }
+        .postit-note:nth-child(3n) { transform:rotate(-1deg); background:#FFF8E1; }
+        .postit-author { font-size:10px; font-weight:600; color:var(--accent-amber); margin-bottom:5px; border-bottom:1px dashed #E0D8C0; padding-bottom:3px; }
+        .home-dashboard { display:flex; flex-direction:column; gap:14px; }
+        .home-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        .home-full { grid-column:1/-1; }
+        .home-action-card { background:white; border-radius:var(--radius-md); padding:22px 14px; text-align:center; cursor:pointer; transition:all 0.3s; box-shadow:var(--shadow-sm); border:1px solid var(--border-soft); display:flex; flex-direction:column; align-items:center; gap:8px; position:relative; }
+        .home-action-card:hover { box-shadow:var(--shadow-md); border-color:var(--border-warm); transform:translateY(-2px); }
+        .home-action-icon { font-size:36px; transition:transform 0.3s; }
+        .home-action-card:hover .home-action-icon { transform:scale(1.1) rotate(-5deg); }
+        .home-action-label { font-family:'Noto Serif KR',serif; font-size:13px; font-weight:600; color:var(--text-primary); }
+        .home-action-sub { font-size:9px; color:var(--text-muted); line-height:1.4; }
+        .mailbox-card::after { content:''; position:absolute; top:12px; right:14px; width:7px; height:7px; border-radius:50%; background:var(--accent-rose-deep); animation:pulse 2s infinite; }
+        .stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+        .stat-item { text-align:center; padding:16px 10px; background:var(--bg-warm); border-radius:var(--radius-md); border:2px dashed var(--border-soft); position:relative; overflow:hidden; }
+        .stat-item::before { content:''; position:absolute; top:-10px; right:-10px; width:40px; height:40px; border-radius:50%; opacity:0.15; }
+        .stat-item:nth-child(1)::before { background:var(--accent-rose); }
+        .stat-item:nth-child(2)::before { background:var(--accent-sage); }
+        .stat-item:nth-child(3)::before { background:var(--accent-amber); }
+        .stat-emoji { font-size:20px; display:block; margin-bottom:4px; }
+        .stat-num { font-family:'Noto Serif KR',serif; font-size:24px; font-weight:700; color:var(--text-primary); }
+        .stat-label { font-size:9px; color:var(--text-muted); margin-top:2px; font-weight:500; }
+        .stat-sub { font-size:8px; color:var(--accent-amber); margin-top:1px; }
+        .floating-btn { position:fixed; z-index:9998; cursor:pointer; display:flex; flex-direction:column; align-items:center; transition:transform 0.25s; gap:1px; }
+        .floating-btn:hover { transform:scale(1.06); }
+        .floating-btn-icon { width:46px; height:46px; border-radius:50%; background:white; box-shadow:var(--shadow-md); display:flex; align-items:center; justify-content:center; font-size:21px; border:1.5px solid var(--border-soft); }
+        .floating-btn-label { font-size:9px; background:rgba(44,36,22,0.75); color:white; padding:2px 8px; border-radius:100px; font-weight:500; backdrop-filter:blur(4px); }
+        .floating-dog { right:14px; bottom:20px; }
+        .pagination-wrap { display:flex; justify-content:center; gap:4px; margin-top:18px; }
+        .page-btn { width:32px; height:32px; border-radius:50%; border:1.5px solid var(--border-soft); background:white; cursor:pointer; font-size:12px; font-weight:500; transition:all 0.2s; color:var(--text-secondary); display:flex; align-items:center; justify-content:center; }
+        .page-btn.active { background:var(--text-primary); color:white; border-color:var(--text-primary); font-weight:600; }
+        .home-link { cursor:pointer; transition:all 0.2s; }
+        .home-link:hover { color:var(--accent-amber); }
+        .text-center { text-align:center; }
+        .text-muted { color:var(--text-muted); }
+        .py-8 { padding:32px 0; }
+        .hidden { display:none !important; }
+        .mb-3 { margin-bottom:12px; }
+        .mt-3 { margin-top:12px; }
+        .w-full { width:100%; }
+        @media(min-width:768px) {
+            .nav-tab { font-size:13px; padding:9px 18px; }
+            .card { padding:24px; }
+            .card-title { font-size:17px; }
+            .card-body { font-size:14px; }
+            .card-meta { font-size:11px; }
+            .search-input { font-size:14px; padding:14px 20px 14px 48px; }
+            .btn-sm { font-size:13px; padding:9px 16px; }
+            .comment-item { font-size:13px; }
+            .reply-item { font-size:12px; margin-left:20px; }
+            .reaction-dot { font-size:12px; padding:5px 12px; }
+            .input-mini { font-size:13px; padding:9px 14px; }
+            .btn-mini { font-size:13px; padding:9px 16px; }
+            .btn-mini-danger { font-size:11px; padding:5px 12px; }
+            .editor-input { font-size:14px; padding:12px 16px; }
+            .gacha-label { font-size:9px; }
+            .gacha-item { width:110px; height:110px; }
+            .debate-bubble { font-size:13px; padding:12px 16px; }
+            .postit-note { font-size:12px; padding:16px 14px; min-height:80px; }
+            .postit-author { font-size:11px; }
+            .home-action-icon { font-size:44px; }
+            .home-action-label { font-size:15px; }
+            .home-action-sub { font-size:10px; }
+            .stat-emoji { font-size:24px; }
+            .stat-num { font-size:28px; }
+            .stat-label { font-size:10px; }
+            .stat-sub { font-size:9px; }
+            .floating-btn-icon { width:52px; height:52px; font-size:24px; }
+            .floating-btn-label { font-size:10px; padding:3px 10px; }
+            .page-btn { width:36px; height:36px; font-size:13px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="door-screen" class="door-overlay">
+        <div class="door-logo">📖 BOOK CLUB</div>
+        <div class="door-card-wrapper">
+            <span class="door-icon">🏠</span>
+            <h2 class="door-title">bookmarkclub</h2>
+            <p class="door-subtitle">비밀번호를 입력하고 입장하세요</p>
+            <input type="password" id="pw-input" class="door-input" maxlength="4" placeholder="••••" autocomplete="off" inputmode="numeric">
+            <p id="pw-error" class="door-error">❌ 비밀번호가 틀렸어요</p>
+            <div class="door-buttons">
+                <button onclick="checkPassword()" class="btn-door btn-door-enter">입장하기</button>
+                <button onclick="closeDoorModal()" class="btn-door btn-door-close">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-content" style="display:none;">
+        <audio id="bgm-audio" loop preload="auto" crossorigin="anonymous">
+            <source src="https://cdn.pixabay.com/audio/2024/03/05/audio_d5f5e5b5e1.mp3" type="audio/mpeg">
+        </audio>
+        <header class="main-header">
+            <div class="header-logo">bookmarkclub<span>.</span></div>
+            <div class="header-actions">
+                <button id="btn-bookmark-nav" class="btn-icon" title="북마크" style="font-size:13px;">★</button>
+                <button id="bgm-toggle" class="btn-icon" title="배경음악">♪</button>
+            </div>
+        </header>
+        <div class="main-container">
+            <div class="nav-scroll" id="nav-tabs-container">
+                <button data-tab="home" class="nav-tab active">홈</button>
+                <button data-tab="notice" class="nav-tab">공지</button>
+                <button data-tab="trace" class="nav-tab">독서 리뷰</button>
+                <button data-tab="seed" class="nav-tab">독서 위시리스트</button>
+                <button data-tab="sentence" class="nav-tab">사이버 필사</button>
+                <button data-tab="random-book" class="nav-tab">📚 랜덤 가챠</button>
+                <button data-tab="free-board" class="nav-tab">자유게시판</button>
+                <button data-tab="suggest" class="nav-tab">건의사항</button>
+                <button data-tab="debate" class="nav-tab">토론하기</button>
+            </div>
+            <div class="search-wrap">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="search-input" class="search-input" placeholder="글 제목, 내용, 작성자로 검색...">
+            </div>
+            <div id="pane-home">
+                <div class="home-dashboard">
+                    <div class="home-row">
+                        <div class="card"><h3 style="font-family:'Noto Serif KR',serif;font-size:13px;font-weight:600;margin-bottom:10px;">✨ 실시간 최신글</h3><div id="home-recent-list" style="font-size:11px;color:var(--text-secondary);"></div></div>
+                        <div class="card"><h3 style="font-family:'Noto Serif KR',serif;font-size:13px;font-weight:600;margin-bottom:10px;color:#B86B6B;">🔥 주간 인기글</h3><div id="home-popular-list" style="font-size:11px;color:var(--text-secondary);"></div></div>
+                    </div>
+                    <div class="home-row">
+                        <div class="home-action-card mailbox-card" onclick="openMailboxMenu()"><span class="home-action-icon">📮</span><span class="home-action-label">우체통</span><span class="home-action-sub">메모를 남기고 확인하세요</span></div>
+                        <div class="home-action-card" onclick="showDailyBook()"><span class="home-action-icon">🐶</span><span class="home-action-label">오늘의 추천도서</span><span class="home-action-sub">날짜마다 바뀌는 깜짝 추천</span></div>
+                    </div>
+                    <div class="card home-full"><h3 style="font-family:'Noto Serif KR',serif;font-size:13px;font-weight:600;margin-bottom:14px;">📊 bookmarkclub 독서 통계</h3><div class="stats-grid"><div class="stat-item"><span class="stat-emoji">📝</span><div class="stat-num" id="stat-total-posts">0</div><div class="stat-label">전체 글</div><div class="stat-sub">모두의 기록</div></div><div class="stat-item"><span class="stat-emoji">🌱</span><div class="stat-num" id="stat-week-posts">0</div><div class="stat-label">이번 주 새 글</div><div class="stat-sub">싱그러운 기록</div></div><div class="stat-item"><span class="stat-emoji">💬</span><div class="stat-num" id="stat-total-comments">0</div><div class="stat-label">전체 댓글</div><div class="stat-sub">따뜻한 대화</div></div></div></div>
+                </div>
+            </div>
+            <div id="pane-board" class="hidden">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;"><h2 id="board-view-title" style="font-family:'Noto Serif KR',serif;font-size:17px;font-weight:600;"></h2><button id="btn-new-post" class="btn-sm" style="background:var(--accent-amber);color:white;border:none;padding:9px 18px;font-size:12px;font-weight:600;pointer-events:auto;">✏️ 새 글 적기</button></div>
+                <div id="board-editor-box" class="hidden card"><input type="text" id="input-author" class="editor-input" placeholder="닉네임" maxlength="10"><input type="text" id="input-title" class="editor-input" placeholder="제목" maxlength="100"><div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;"><input type="password" id="input-post-pw" class="editor-input" placeholder="글 비밀번호 (수정/삭제용)" style="flex:1;min-width:140px;"></div><div class="block-toolbar"><button onclick="addTextBlock()" class="btn-sm" style="pointer-events:auto;">📝 텍스트 블록 추가</button><button onclick="document.getElementById('image-file-input').click()" class="btn-sm" style="pointer-events:auto;">🖼️ 이미지 블록 추가</button><input type="file" id="image-file-input" style="display:none;" accept="image/*" multiple onchange="handleImageUpload(this)"></div><div id="block-editor-container" class="block-editor-area" ondragover="handleBlockDragOver(event)" ondragleave="handleBlockDragLeave(event)" ondrop="handleBlockDrop(event)"></div><div style="display:flex;justify-content:flex-end;gap:6px;"><button id="btn-cancel" class="btn-sm" style="pointer-events:auto;">취소</button><button id="btn-submit" class="btn-sm" style="background:var(--accent-amber);color:white;border:none;pointer-events:auto;">기록 저장</button></div></div>
+                <div id="board-stream-feed"></div>
+                <div id="pagination-area" class="pagination-wrap hidden"></div>
+            </div>
+        </div>
+    </div>
+    <div class="floating-btn floating-dog" id="dog-floating" style="display:none;" onclick="showDailyBook()"><div class="floating-btn-icon">🐶</div><span class="floating-btn-label">추천도서</span></div>
+</body>
+<script>
+    // 🔐 Firestore에서 비밀번호 가져오기
+    var DOOR_PW = "";
+    var APW = "";
+    
+    async function loadPasswords() {
+        try {
+            const doc = await db.collection("settings").doc("passwords").get();
+            if (doc.exists) {
+                const data = doc.data();
+                DOOR_PW = data.doorPW;
+                APW = data.adminPW;
+                console.log('🔐 비밀번호 로드 완료');
+            } else {
+                console.log('⚠️ 비밀번호 문서가 없습니다. Firebase 콘솔에서 settings/passwords 문서를 생성하세요.');
+                // 폴백 비밀번호 (Firestore 연결 실패 시)
+                DOOR_PW = "3657";
+                APW = "0307";
+            }
+        } catch (err) {
+            console.log('⚠️ 비밀번호 로드 실패, 기본값 사용:', err);
+            DOOR_PW = "3657";
+            APW = "0307";
+        }
+    }
+    
+    var SK = 'cg_d', BK = 'cg_b', MK = 'cg_mailbox', NK = 'cg_notice_created';
+    var bgm = false, atab = 'home', cp = 1, skw = '', ppid = null, eid = null, aiChatHistory = [];
+    var draggedBlockIndex = null;
+    var currentBlocks = [];
+    var hasEditorContent = false;
+    var core = [];
+    var coreLoaded = false;
+    
+    function isAdminUser(name) { return name === '관리자' || name === '회장' || name === '부회장'; }
+    function getAdminBadge(name) { if (isAdminUser(name)) { return ' <span class="badge-admin">👑 ' + name + '</span>'; } return ''; }
+    function sanitizeInput(str) { return str.replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+    function gid() { var i = localStorage.getItem('cg_u'); if (!i) { i = 'u' + Date.now() + '_' + Math.random().toString(36).substr(2, 9); localStorage.setItem('cg_u', i); } return i; }
+    var cuid = gid();
+    
+    function lb() { var r = localStorage.getItem(BK); return r ? JSON.parse(r) : []; }
+    function sb(l) { localStorage.setItem(BK, JSON.stringify(l)); }
+    var bms = lb();
+    
+    function lm() { var r = localStorage.getItem(MK); return r ? JSON.parse(r) : []; }
+    function sm(m) { localStorage.setItem(MK, JSON.stringify(m)); }
+    var mailbox = lm();
+    
+    function noticeCreated() { return localStorage.getItem(NK) === 'true'; }
+    function setNoticeCreated() { localStorage.setItem(NK, 'true'); }
+
+    function loadFromFirestore(callback) {
+        db.collection("posts").orderBy("id", "desc").onSnapshot(function(snapshot) {
+            core = [];
+            snapshot.forEach(function(doc) {
+                core.push(doc.data());
+            });
+            coreLoaded = true;
+            console.log('📥 실시간 데이터 업데이트:', core.length + '개');
+            
+            if (atab === 'home') {
+                rhl();
+            } else {
+                rsf();
+            }
+            
+            if (callback) {
+                callback();
+                callback = null;
+            }
+        }, function(err) {
+            console.log('⚠️ 실시간 연결 실패, localStorage 사용:', err);
+            var r = localStorage.getItem(SK);
+            core = r ? JSON.parse(r) : [];
+            coreLoaded = true;
+            if (callback) {
+                callback();
+                callback = null;
+            }
+        });
+    }
+
+    function saveToFirestore() {
+        core.forEach(function(post) {
+            db.collection("posts").doc(String(post.id)).set(post)
+            .then(function() {
+                console.log('💾 저장 완료:', post.title);
+            })
+            .catch(function(err) {
+                console.log('⚠️ 저장 실패:', err);
+                localStorage.setItem(SK, JSON.stringify(core));
+            });
+        });
+    }
+
+    function sd() { 
+        saveToFirestore(); 
+    }
+
+    // 나머지 모든 함수들...
+    var gachaCategories = [
+        { id: "warm", title: "🌿 따뜻한 문장", books: [{ title: "나는 나에게 괜찮은 사람이고 싶다", author: "정영욱", desc: "스스로에게 건네는 다정한 말" }, { title: "오늘도 고양이 옆에 누워 있다", author: "박혜진", desc: "느린 호흡으로 일상을 바라보다" }, { title: "사랑은 내가 하는 것이다", author: "이해인", desc: "스스로를 품어내는 사랑의 성찰" }, { title: "연금술사", author: "파울로 코엘료", desc: "꿈과 운명을 따뜻하게 그린 이야기" }, { title: "꽃은 젖지 않는다", author: "나태주", desc: "포근한 시편들" }, { title: "모든 순간이 너였다", author: "하태완", desc: "소소한 기억의 파노라마" }] },
+        { id: "dawn", title: "🌙 새벽 감성", books: [{ title: "혼자 있는 일의 자유", author: "이나미", desc: "새벽 공기 같은 고독의 미학" }, { title: "데미안", author: "헤르만 헤세", desc: "자아를 찾는 여정" }, { title: "밤은 잠을 훔친다", author: "정지우", desc: "잠 못 드는 밤의 감각" }, { title: "달의 위로", author: "유안진", desc: "새벽녘 감정의 파편들" }, { title: "너는 내게 슬픔을 주었다", author: "기형도", desc: "어둠 속 시적 슬픔" }, { title: "새벽에 읽는 좋은 생각", author: "김미경", desc: "고요한 내면의 대화" }] },
+        { id: "people", title: "🎭 사람 이해", books: [{ title: "82년생 김지영", author: "조남주", desc: "한 여성의 보편적 초상" }, { title: "타인의 해석", author: "정여울", desc: "마음 너머를 읽는 시선" }, { title: "관계의 온도", author: "한성희", desc: "사람 사이의 미세한 떨림" }, { title: "미움받을 용기", author: "기시미 이치로", desc: "인간관계의 본질" }, { title: "인간 실격", author: "다자이 오사무", desc: "타인과의 불화 속 자아" }, { title: "달러구트 꿈 백화점", author: "이미예", desc: "꿈이 곧 그 사람" }] },
+        { id: "start", title: "🌱 새로운 시작", books: [{ title: "아주 작은 습관의 힘", author: "제임스 클리어", desc: "하루 한 걸음의 기적" }, { title: "시작의 기술", author: "박웅현", desc: "첫걸음의 용기" }, { title: "나미야 잡화점의 기적", author: "히가시노 게이고", desc: "우연한 인연의 시작" }, { title: "모모", author: "미하엘 엔데", desc: "잃어버린 시간의 여정" }, { title: "그럼에도 불구하고", author: "김창옥", desc: "포기하지 않는 마음" }, { title: "인생의 첫 페이지", author: "김지수", desc: "새 장을 여는 설렘" }] },
+        { id: "grow", title: "📈 나의 성장", books: [{ title: "생각의 연금술", author: "제임스 앨런", desc: "마음이 바뀌면 인생이" }, { title: "7가지 습관", author: "스티븐 코비", desc: "인생을 바꾸는 고전" }, { title: "철학은 어떻게 삶의 무기가 되는가", author: "김영환", desc: "현실 속 철학의 힘" }, { title: "소년이 온다", author: "한강", desc: "상처를 딛는 내면 성장" }, { title: "성장의 조건", author: "김미경", desc: "단단해지는 시간" }, { title: "내가 선택한 나", author: "고명환", desc: "자기 주도적 삶" }] },
+        { id: "travel", title: "🎒 여행의 꿈", books: [{ title: "여행의 이유", author: "김영하", desc: "낯선 곳의 나의 파편" }, { title: "미드나잇 라이브러리", author: "매트 헤이그", desc: "다른 삶의 상상 여행" }, { title: "길 위에서 깨닫다", author: "유시민", desc: "이동 중 떠오르는 생각" }, { title: "바다의 위로", author: "이순원", desc: "해변의 삶의 조각들" }, { title: "여행자의 밤", author: "김애란", desc: "기차 창밖 풍경" }, { title: "어디로 갈까, 나는", author: "이정은", desc: "모든 길의 의미" }] },
+        { id: "lifebook", title: "📚 인생 책", books: [{ title: "1984", author: "조지 오웰", desc: "인간성과 자유의 경고" }, { title: "변신", author: "카프카", desc: "낯선 존재의 인간 조건" }, { title: "소유냐 존재냐", author: "에리히 프롬", desc: "존재의 근본 질문" }, { title: "1Q84", author: "무라카미 하루키", desc: "두 세계의 운명" }, { title: "논어", author: "공자", desc: "수천 년의 지혜" }, { title: "전쟁과 평화", author: "톨스토이", desc: "생과 사랑의 서사" }] },
+        { id: "slow", title: "☕ 천천히 생각", books: [{ title: "느림의 철학", author: "피에르 상소", desc: "천천히 사는 가치" }, { title: "사람은 무엇으로 사는가", author: "톨스토이", desc: "일상의 질문들" }, { title: "칼의 노래", author: "박완서", desc: "경계에서 생각하는 시간" }, { title: "눈이 내리면 너에게로 간다", author: "문태준", desc: "계절과 기억의 시" }, { title: "서서히 사라지는 것들", author: "김연수", desc: "사라짐의 섬세한 기록" }, { title: "아무 일도 없었던 하루", author: "정지영", desc: "평범함의 의미" }] }
+    ];
+
+    var aiDebateBooks = {
+        "🌍 해외문학": [{ title: "1984", author: "조지 오웰", summary: "모든 것이 감시당하는 무서운 미래 사회 이야기!", analysis: "전체주의 국가가 개인의 자유를 어떻게 억압하는지 보여줘요.", question: "안전을 위해 자유를 포기할 수 있을까요?" }, { title: "동물농장", author: "조지 오웰", summary: "동물들이 인간을 몰아내고 농장을 운영하는 이야기예요!", analysis: "혁명이 어떻게 또 다른 독재로 변하는지 풍자했어요.", question: "권력을 가진 사람은 왜 변하게 될까요?" }, { title: "노인과 바다", author: "어니스트 헤밍웨이", summary: "거대한 물고기와 싸우는 노인의 이야기예요.", analysis: "인간의 의지와 존엄성을 상징적으로 그렸어요.", question: "결과보다 과정이 중요하다고 생각하나요?" }, { title: "어린 왕자", author: "앙투안 드 생텍쥐페리", summary: "별에서 온 소년이 여행하며 만난 이야기!", analysis: "사랑과 관계의 본질을 동화처럼 담아냈어요.", question: "어른이 되면서 잃어버린 것은 무엇일까요?" }, { title: "위대한 개츠비", author: "F. 스콧 피츠제럴드", summary: "사랑을 위해 모든 것을 바친 남자의 이야기예요.", analysis: "아메리칸 드림의 허상을 비판한 작품이에요.", question: "과거를 되돌릴 수 있다면 행복해질까요?" }, { title: "파리대왕", author: "윌리엄 골딩", summary: "무인도에 남겨진 아이들이 벌이는 생존 이야기!", analysis: "인간 내면의 폭력성과 문명의 취약함을 보여줘요.", question: "인간은 원래 선할까요, 악할까요?" }, { title: "오만과 편견", author: "제인 오스틴", summary: "서로 오해하던 두 사람이 사랑에 빠지는 이야기예요.", analysis: "사회적 편견과 인간관계를 유쾌하게 그렸어요.", question: "첫인상은 얼마나 믿을 만할까요?" }, { title: "변신", author: "프란츠 카프카", summary: "어느 날 갑자기 벌레가 된 남자의 이야기예요.", analysis: "소외와 인간 존재의 불안을 상징적으로 표현했어요.", question: "쓸모없는 사람이 되면 가족은 어떻게 변할까요?" }, { title: "연금술사", author: "파울로 코엘료", summary: "보물을 찾아 떠나는 목동의 모험 이야기!", analysis: "꿈을 향한 도전과 자기 발견을 그렸어요.", question: "꿈을 위해 안정된 삶을 포기할 수 있나요?" }, { title: "오디세이아", author: "호메로스", summary: "전쟁 후 집으로 돌아가는 영웅의 모험이에요.", analysis: "고전 서사문학의 대표작으로 평가받아요.", question: "긴 시련은 사람을 어떻게 변화시킬까요?" }, { title: "백년의 고독", author: "가브리엘 가르시아 마르케스", summary: "한 가문의 100년 역사를 그린 대서사시예요.", analysis: "마술적 리얼리즘의 대표작이에요.", question: "역사는 반복된다고 생각하나요?" }, { title: "레 미제라블", author: "빅토르 위고", summary: "빵 한 조각 때문에 죄인이 된 남자의 이야기예요.", analysis: "정의와 용서, 인간애를 깊이 다뤘어요.", question: "법과 정의는 항상 같은 것일까요?" }],
+        "📚 인문/사회": [{ title: "총, 균, 쇠", author: "재레드 다이아몬드", summary: "왜 어떤 문명이 더 발전했는지 설명하는 책이에요.", analysis: "지리와 환경이 역사를 만든다는 관점을 제시해요.", question: "개인의 노력보다 환경이 더 중요할까요?" }, { title: "군주론", author: "니콜로 마키아벨리", summary: "권력을 유지하는 방법을 설명한 고전이에요.", analysis: "현실 정치의 냉혹함을 보여준 책이에요.", question: "좋은 사람과 좋은 지도자는 같을까요?" }, { title: "자유론", author: "존 스튜어트 밀", summary: "왜 자유가 중요한지 설명하는 철학서예요.", analysis: "개인의 자유와 사회의 한계를 논의해요.", question: "표현의 자유는 어디까지 허용되어야 할까요?" }, { title: "국가는 왜 실패하는가", author: "대런 애쓰모글루", summary: "나라의 흥망성쇠를 분석한 책이에요.", analysis: "제도의 중요성을 강조해요.", question: "성공한 국가의 핵심 조건은 무엇일까요?" }, { title: "넛지", author: "리처드 탈러", summary: "사람들이 선택하게 만드는 작은 유도에 대한 이야기예요.", analysis: "행동경제학의 대표적인 책이에요.", question: "좋은 목적이라면 사람을 유도해도 될까요?" }, { title: "생각에 관한 생각", author: "대니얼 카너먼", summary: "인간이 얼마나 비합리적으로 생각하는지 알려줘요.", analysis: "빠른 사고와 느린 사고를 설명해요.", question: "우리는 스스로를 얼마나 객관적으로 볼 수 있을까요?" }, { title: "감시와 처벌", author: "미셸 푸코", summary: "감옥과 권력의 역사를 분석한 책이에요.", analysis: "현대 사회의 감시 구조를 설명해요.", question: "감시는 사회를 더 안전하게 만들까요?" }, { title: "정의의 아이디어", author: "아마르티아 센", summary: "정의를 다양한 시각으로 바라보는 책이에요.", analysis: "완벽한 정의보다 현실적 개선을 강조해요.", question: "완벽한 정의는 가능할까요?" }, { title: "호모 데우스", author: "유발 하라리", summary: "인류의 미래를 예측하는 책이에요.", analysis: "AI와 기술 발전이 인간에게 미칠 영향을 다뤄요.", question: "AI가 인간보다 똑똑해지면 어떻게 될까요?" }, { title: "왜 세계의 절반은 굶주리는가", author: "장 지글러", summary: "세계 기아 문제를 다룬 책이에요.", analysis: "빈곤과 불평등의 구조를 설명해요.", question: "굶주림은 개인의 문제일까요 사회의 문제일까요?" }, { title: "에티카", author: "스피노자", summary: "인간의 행복과 자유를 탐구한 철학 고전이에요.", analysis: "이성과 감정의 관계를 깊게 다뤄요.", question: "행복은 감정일까요, 상태일까요?" }, { title: "인간 실격", author: "다자이 오사무", summary: "사회에 적응하지 못하는 한 남자의 이야기예요.", analysis: "인간 소외와 정체성 문제를 보여줘요.", question: "사회에 맞추며 사는 것과 나답게 사는 것 중 무엇이 중요할까요?" }]
+    };
+
+    function getAIBuddyResponse(msg, ctx, title) {
+        var followUpQuestions = ["그런데 이 책에서 가장 인상 깊었던 부분은 뭐였어요?", "이 책을 읽고 나서 무언가 달라진 게 있나요?", "이 책의 주인공과 가장 비슷한 사람을 주변에서 본 적 있나요?", "이 책을 영화로 만든다면 어떤 배우가 주인공을 맡으면 좋을까요?", "이 책의 결말에 만족하셨나요? 아니면 다른 결말을 상상해보셨나요?"];
+        var randomFollowUp = followUpQuestions[Math.floor(Math.random() * followUpQuestions.length)];
+        var responses = ["아! 그렇구나! " + msg + "라는 생각 정말 흥미로워요. " + randomFollowUp, "오오! 재밌는 관점이네요! " + randomFollowUp + " 같이 이야기해보고 싶어요!", "맞아맞아! 저도 그렇게 생각한 적 있어요. 그런데 " + randomFollowUp];
+        return { reply: responses[Math.floor(Math.random() * responses.length)], core: "토론" };
+    }
+
+    function openDoorModal() { document.getElementById('pw-input').focus(); }
+    function closeDoorModal() { document.getElementById('door-screen').style.display = 'none'; }
+    
+    async function checkPassword() { 
+        await loadPasswords();
+        if (document.getElementById('pw-input').value.trim() === DOOR_PW) { 
+            document.getElementById('door-screen').style.display = 'none'; 
+            document.getElementById('main-content').style.display = 'block'; 
+            document.getElementById('dog-floating').style.display = 'flex'; 
+            initApp(); 
+        } else { 
+            document.getElementById('pw-error').style.display = 'block'; 
+        } 
+    }
+    
+    document.addEventListener('keypress', function(e) { if (e.key === 'Enter' && document.getElementById('door-screen').style.display !== 'none') checkPassword(); });
+
+    function verifyPostPassword(post) { if (!post || !post.postPw) return true; if (post.userId === cuid) return true; var entered = prompt("비밀번호를 입력하세요:"); if (entered === APW) return true; if (entered === post.postPw) return true; alert("비밀번호가 일치하지 않습니다."); return false; }
+    function verifyCommentPassword(po, c) { if (!c || !c.commentPw) return true; if (c.userId === cuid) return true; var entered = prompt("댓글 비밀번호를 입력하세요:"); if (entered === APW) return true; if (entered === c.commentPw) return true; alert("비밀번호가 일치하지 않습니다."); return false; }
+
+    function createAdminNotices() {
+        if (noticeCreated()) {
+            var existingNotice = core.find(function(p) { return p.c === 'notice' && p.userId === 'admin' && p.pinned === true && p.title.indexOf('환영합니다') !== -1; });
+            var existingSeed = core.find(function(p) { return p.c === 'seed' && p.userId === 'admin' && p.pinned === true; });
+            var existingTrace = core.find(function(p) { return p.c === 'trace' && p.userId === 'admin' && p.pinned === true; });
+            var existingSentence = core.find(function(p) { return p.c === 'sentence' && p.userId === 'admin' && p.pinned === true; });
+            var existingFree = core.find(function(p) { return p.c === 'free-board' && p.userId === 'admin' && p.pinned === true; });
+            var existingSuggest = core.find(function(p) { return p.c === 'suggest' && p.userId === 'admin' && p.pinned === true; });
+            var existingDebate = core.find(function(p) { return p.c === 'debate-board' && p.userId === 'admin' && p.pinned === true; });
+            if (existingNotice && existingSeed && existingTrace && existingSentence && existingFree && existingSuggest && existingDebate) return;
+        }
+        
+        var ds = new Date().toISOString().slice(0, 10);
+        var allCategories = ['notice', 'trace', 'seed', 'sentence', 'free-board', 'suggest', 'debate-board'];
+        core = core.filter(function(p) { 
+            if (allCategories.indexOf(p.c) !== -1 && p.userId === 'admin' && p.pinned === true) return false; 
+            return true; 
+        });
+        
+        var adminPosts = [
+            { c: 'notice', title: '📚 bookmarkclub 홈페이지에 오신 것을 환영합니다!', content: '<p>안녕하세요, bookmarkclub 부원 여러분 ෆ</p><p>이 홈페이지는 bookmarkclub 부원만을 위한 온라인 공간입니다.</p><p>바쁜 일정으로 동아리 활동에 자주 참여하기 어렵거나, 책에 대한 생각과 이야기를 더 나누고 싶었던 분들, 그리고 이제는 함께 활동하지 않지만 여전히 bookmarkclub을 기억하는 구부원들까지 모두가 함께할 수 있는 공간을 만들고자 홈페이지를 제작하게 되었습니다.</p><p>언제든 편하게 읽은 책의 감상을 남기고, 마음에 남은 문장을 기록하며, 추천하고 싶은 책을 소개해 주세요♡</p><p>📖 홈페이지에서는 닉네임을 사용하시는 걸 권장하지만, 본명을 사용하고 싶으신 분들은 본명으로 활동하셔도 됩니다.</p><p>⚠️ 중복 닉네임 사용은 가능하지만, \'관리자\', \'회장\', \'부회장\' 닉네임은 사용이 제한되어 있습니다.<br>또한 \'관리자님\', \'회장님\', \'부회장님\' 등 혼동을 줄 수 있는 닉네임 사용 및 사칭에 유의해 주세요.</p>' },
+            { c: 'trace', title: '독서리뷰 게시판 이용규칙', content: '<p>읽은 책에 대한 감상이나 생각을 자유롭게 남겨주세요. 스포일러가 있을 경우 글 첫 줄에 [스포]라고 표시해 주시면 다른 분들께 도움이 됩니다!</p>' },
+            { c: 'seed', title: '독서 위시리스트 게시판 이용규칙', content: '<p>읽고 싶은 책을 자유롭게 기록하는 게시판입니다.<br>제목 / 저자 / 간단한 이유를 함께 적어주면 좋아요</p>' },
+            { c: 'sentence', title: '사이버 필사 이용규칙', content: '<p>마음에 드는 문장이 있으시다면 책 제목과 함께 텍스트로 올려주세요!</p>' },
+            { c: 'free-board', title: '자유게시판 이용규칙', content: '<p>책과 관련 없는 일상, 잡담, 정보, 고민 등 하고 싶은 말을 나눠주세요!</p>' },
+            { c: 'suggest', title: '건의사항 게시판 이용규칙', content: '<p>bookmarkclub 운영에 대한 아이디어, 불편한 점, 개선하고 싶은 부분이 있다면 편하게 적어주세요. 소중한 의견은 잘 듣고 반영하도록 하겠습니다!</p>' },
+            { c: 'debate-board', title: '토론게시판 이용규칙', content: '<p>제목에 책 이름을 올리고 본문에 그에 대한 생각을 적어주세요! 또한 본문 내용에 의견이 있으신 부원께서는 댓글을 달아주세요.<br>상대방의 의견을 존중해 주시고, 과한 표현은 삼가 주세요🙇🏻‍♀️<br>즐거운 토론 되시길 바랍니다!</p>' }
+        ];
+        adminPosts.forEach(function(p) { 
+            core.unshift({ 
+                id: Date.now() + Math.random(), 
+                c: p.c, 
+                title: p.title, 
+                author: '관리자', 
+                date: ds, 
+                time: '00:00:00', 
+                content: p.content, 
+                likes: 99, 
+                views: 999, 
+                comments: [], 
+                pinned: true, 
+                userId: 'admin', 
+                postPw: APW 
+            }); 
+        });
+        sd();
+        setNoticeCreated();
+    }
+
+    function addTextBlock() { currentBlocks.push({ type: 'text', content: '' }); hasEditorContent = true; renderBlocks(); }
+    function handleImageUpload(input) { var files = input.files; for (var i = 0; i < files.length; i++) { (function(file) { var reader = new FileReader(); reader.onload = function(e) { currentBlocks.push({ type: 'image', src: e.target.result, width: 300 }); hasEditorContent = true; renderBlocks(); }; reader.readAsDataURL(file); })(files[i]); } input.value = ''; }
+    function deleteBlock(index) { currentBlocks.splice(index, 1); renderBlocks(); }
+    function updateTextBlock(index, content) { if (currentBlocks[index] && currentBlocks[index].type === 'text') { currentBlocks[index].content = content; hasEditorContent = true; } }
+    function renderBlocks() { var container = document.getElementById('block-editor-container'); if (!container) return; container.innerHTML = ''; currentBlocks.forEach(function(block, index) { var blockEl = document.createElement('div'); blockEl.className = 'block-item'; blockEl.draggable = true; blockEl.setAttribute('data-index', index); blockEl.addEventListener('dragstart', function(e) { draggedBlockIndex = index; this.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', index); }); blockEl.addEventListener('dragend', function(e) { this.classList.remove('dragging'); draggedBlockIndex = null; document.querySelectorAll('.block-item').forEach(function(el) { el.classList.remove('drag-over'); }); }); blockEl.addEventListener('dragover', function(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; this.classList.add('drag-over'); }); blockEl.addEventListener('dragleave', function(e) { this.classList.remove('drag-over'); }); blockEl.addEventListener('drop', function(e) { e.preventDefault(); e.stopPropagation(); this.classList.remove('drag-over'); var fromIndex = draggedBlockIndex; var toIndex = parseInt(this.getAttribute('data-index')); if (fromIndex !== null && fromIndex !== toIndex) { var movedBlock = currentBlocks.splice(fromIndex, 1)[0]; currentBlocks.splice(toIndex, 0, movedBlock); renderBlocks(); } draggedBlockIndex = null; }); var deleteBtn = document.createElement('button'); deleteBtn.className = 'block-delete'; deleteBtn.innerHTML = '×'; deleteBtn.onclick = function(e) { e.stopPropagation(); deleteBlock(index); }; blockEl.appendChild(deleteBtn); var dragHandle = document.createElement('span'); dragHandle.className = 'drag-handle'; dragHandle.innerHTML = '⋮⋮'; blockEl.appendChild(dragHandle); var contentDiv = document.createElement('div'); contentDiv.className = 'block-content'; if (block.type === 'text') { var textDiv = document.createElement('div'); textDiv.className = 'text-block'; textDiv.contentEditable = 'true'; textDiv.innerHTML = block.content || ''; textDiv.addEventListener('input', function() { updateTextBlock(index, this.innerHTML); }); contentDiv.appendChild(textDiv); } else if (block.type === 'image') { var wrapper = document.createElement('div'); wrapper.className = 'image-wrapper'; wrapper.style.display = 'inline-block'; wrapper.style.position = 'relative'; var img = document.createElement('img'); img.src = block.src; img.style.width = (block.width || 300) + 'px'; img.style.maxWidth = '100%'; img.style.display = 'block'; wrapper.appendChild(img); contentDiv.appendChild(wrapper); } blockEl.appendChild(contentDiv); container.appendChild(blockEl); }); }
+    function handleBlockDragOver(e) { e.preventDefault(); document.getElementById('block-editor-container').classList.add('drag-over'); }
+    function handleBlockDragLeave(e) { document.getElementById('block-editor-container').classList.remove('drag-over'); }
+    function handleBlockDrop(e) { e.preventDefault(); document.getElementById('block-editor-container').classList.remove('drag-over'); }
+    function blocksToHTML() { var html = ''; currentBlocks.forEach(function(block) { if (block.type === 'text') html += '<p>' + (block.content || '') + '</p>'; else if (block.type === 'image') html += '<img src="' + block.src + '" style="max-width:100%;width:' + (block.width || 300) + 'px;border-radius:8px;margin:8px 0;">'; }); return html; }
+    function htmlToBlocks(html) { var blocks = []; var tempDiv = document.createElement('div'); tempDiv.innerHTML = html; var nodes = tempDiv.childNodes; for (var i = 0; i < nodes.length; i++) { var node = nodes[i]; if (node.nodeName === 'P') { if (node.innerHTML.trim()) blocks.push({ type: 'text', content: node.innerHTML }); } else if (node.nodeName === 'IMG') { blocks.push({ type: 'image', src: node.src, width: parseInt(node.style.width) || 300 }); } } return blocks; }
+
+    async function initApp() {
+        await loadPasswords();
+        loadFromFirestore(function() {
+            initAppAfterLoad();
+        });
+    }
+
+    function initAppAfterLoad() {
+        if (core.length === 0) { var ds = new Date().toISOString().slice(0, 10); core = [{ id: 100, c: 'notice', title: '📚 bookmarkclub 홈페이지에 오신 것을 환영합니다!', author: '관리자', date: ds, time: '00:00:00', content: '<p>안녕하세요, bookmarkclub 부원 여러분 ෆ</p><p>이 홈페이지는 bookmarkclub 부원만을 위한 온라인 공간입니다.</p><p>바쁜 일정으로 동아리 활동에 자주 참여하기 어렵거나, 책에 대한 생각과 이야기를 더 나누고 싶었던 분들, 그리고 이제는 함께 활동하지 않지만 여전히 bookmarkclub을 기억하는 구부원들까지 모두가 함께할 수 있는 공간을 만들고자 홈페이지를 제작하게 되었습니다.</p><p>언제든 편하게 읽은 책의 감상을 남기고, 마음에 남은 문장을 기록하며, 추천하고 싶은 책을 소개해 주세요♡</p><p>📖 홈페이지에서는 닉네임을 사용하시는 걸 권장하지만, 본명을 사용하고 싶으신 분들은 본명으로 활동하셔도 됩니다.</p><p>⚠️ 중복 닉네임 사용은 가능하지만, \'관리자\', \'회장\', \'부회장\' 닉네임은 사용이 제한되어 있습니다.<br>또한 \'관리자님\', \'회장님\', \'부회장님\' 등 혼동을 줄 수 있는 닉네임 사용 및 사칭에 유의해 주세요.</p>', likes: 99, views: 504, comments: [], pinned: true, userId: 'admin', postPw: APW }]; sd(); ppid = 100; }
+        createAdminNotices(); rhl();
+        document.getElementById('bgm-toggle').addEventListener('click', function() { var a = document.getElementById('bgm-audio'); if (bgm) { a.pause(); bgm = false; this.classList.remove('playing'); } else { a.volume = 0.3; a.play().then(function() { bgm = true; document.getElementById('bgm-toggle').classList.add('playing'); }).catch(function() { alert('음원을 재생할 수 없습니다.'); }); } });
+        document.getElementById('btn-bookmark-nav').addEventListener('click', showBookmarks);
+        document.getElementById('nav-tabs-container').addEventListener('click', function(e) { var t = e.target.closest('[data-tab]'); if (t) sT(t.getAttribute('data-tab')); });
+        document.addEventListener('click', function(e) { var t = e.target.closest('[data-tab]'); if (t && !t.closest('#nav-tabs-container') && !t.closest('#board-stream-feed') && !t.closest('#home-recent-list') && !t.closest('#home-popular-list')) { e.preventDefault(); sT(t.getAttribute('data-tab')); } });
+        document.getElementById('search-input').addEventListener('keyup', function() { skw = this.value.trim().toLowerCase(); cp = 1; if (atab === 'home') { sT('trace'); } rsf(); });
+        document.getElementById('btn-new-post').addEventListener('click', function() { 
+            if (atab === 'notice' && !isAdminUser('')) { alert('공지사항은 관리자만 작성할 수 있습니다.'); return; }
+            eid = null; hasEditorContent = false; tE(true); 
+        });
+        document.getElementById('btn-cancel').addEventListener('click', function() { 
+            if (hasEditorContent || currentBlocks.length > 0) { if (!confirm('작성 중인 내용이 사라집니다. 취소하시겠어요?')) return; }
+            eid = null; hasEditorContent = false; tE(false); 
+        });
+        document.getElementById('btn-submit').addEventListener('click', function() { sNP(); });
+        document.getElementById('board-stream-feed').addEventListener('click', handleBoardClick);
+        document.getElementById('pagination-area').addEventListener('click', function(e) { var t = e.target.closest('[data-page]'); if (t) cP(parseInt(t.getAttribute('data-page'))); });
+        document.getElementById('home-recent-list').addEventListener('click', function(e) { var t = e.target.closest('[data-tab]'); if (t) { sT(t.getAttribute('data-tab')); var pid = parseInt(t.getAttribute('data-post')); if (pid) { var po = core.find(function(x) { return x.id === pid }); if (po) { po.views++; sd(); } } } });
+        document.getElementById('home-popular-list').addEventListener('click', function(e) { var t = e.target.closest('[data-tab]'); if (t) { sT(t.getAttribute('data-tab')); var pid = parseInt(t.getAttribute('data-post')); if (pid) { var po = core.find(function(x) { return x.id === pid }); if (po) { po.views++; sd(); } } } });
+    }
+
+    function showBookmarks() {
+        var bmPosts = core.filter(function(p) { return bms.indexOf(p.id) > -1; });
+        var ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'bookmark-overlay';
+        var html = '<div class="modal-card"><div class="modal-header">★ 북마크한 글<button class="modal-close" onclick="document.getElementById(\'bookmark-overlay\').remove()">×</button></div><div class="modal-body">';
+        if (bmPosts.length === 0) { html += '<p class="text-muted text-center py-8">북마크한 글이 없습니다.</p>'; }
+        else { bmPosts.forEach(function(p) { html += '<div style="padding:10px;border-bottom:1px solid var(--border-soft);cursor:pointer;font-size:13px;" onclick="document.getElementById(\'bookmark-overlay\').remove();sT(\'' + p.c + '\')"><b>' + p.title + '</b><br><span style="font-size:10px;color:var(--text-muted);">' + p.author + ' · ' + p.date + '</span></div>'; }); }
+        html += '</div></div>';
+        ov.innerHTML = html; document.body.appendChild(ov); ov.onclick = function(e) { if (e.target === ov) ov.remove(); };
+    }
+
+    function sT(tab) { if (tab === 'random-book') { oGacha(); return; } if (tab === 'debate') { openDebateChoice(); return; } atab = tab; cp = 1; document.querySelectorAll('#nav-tabs-container .nav-tab').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); }); document.getElementById('pane-home').classList.toggle('hidden', tab !== 'home'); document.getElementById('pane-board').classList.toggle('hidden', tab === 'home'); if (tab !== 'home') { var t2 = { 'notice': '📢 공지', 'trace': '📖 독서 리뷰', 'seed': '📋 독서 위시리스트', 'sentence': '✍️ 사이버 필사', 'free-board': '💬 자유게시판', 'suggest': '📝 건의사항', 'debate-board': '👥 부원과 토론하기' }; document.getElementById('board-view-title').innerText = t2[tab] || '게시판'; var btnNew = document.getElementById('btn-new-post'); if (tab === 'notice') { btnNew.style.display = 'none'; } else { btnNew.style.display = ''; } tE(false); eid = null; hasEditorContent = false; rsf(); } else { rhl(); } }
+
+    function rhl() {
+        var rd = core.slice().sort(function(a, b) { return b.id - a.id }).slice(0, 5);
+        var pd = core.slice().sort(function(a, b) { return b.views - a.views }).slice(0, 5);
+        document.getElementById('home-recent-list').innerHTML = rd.map(function(p) { return '<div class="home-link" style="padding:5px 0;border-bottom:1px solid var(--border-soft);cursor:pointer;font-size:11px;" data-tab="' + p.c + '" data-post="' + p.id + '">' + p.title + ' <span style="color:var(--text-muted);font-size:10px;">👁 ' + p.views + '</span></div>'; }).join('') || '<p class="text-muted text-center py-8">글이 없습니다.</p>';
+        document.getElementById('home-popular-list').innerHTML = pd.map(function(p) { return '<div class="home-link" style="padding:5px 0;border-bottom:1px solid var(--border-soft);cursor:pointer;font-size:11px;" data-tab="' + p.c + '" data-post="' + p.id + '">' + p.title + ' <span style="color:#B86B6B;font-size:10px;font-weight:600;">👁 ' + p.views + '</span></div>'; }).join('') || '<p class="text-muted text-center py-8">글이 없습니다.</p>';
+        var now = new Date(); var weekAgo = new Date(now.getTime() - 7*24*60*60*1000); var totalPosts = core.length; var weekPosts = core.filter(function(p) { return new Date(p.date) >= weekAgo; }).length; var totalComments = core.reduce(function(acc, p) { return acc + (p.comments ? p.comments.length : 0); }, 0);
+        document.getElementById('stat-total-posts').innerText = totalPosts; document.getElementById('stat-week-posts').innerText = weekPosts; document.getElementById('stat-total-comments').innerText = totalComments;
+    }
+
+    function tE(open) { var box = document.getElementById('board-editor-box'); box.classList.toggle('hidden', !open); if (open && !eid) { document.getElementById('input-author').value = ''; document.getElementById('input-title').value = ''; document.getElementById('input-post-pw').value = ''; currentBlocks = []; hasEditorContent = false; renderBlocks(); } }
+
+    function sNP() { 
+        var a = sanitizeInput(document.getElementById('input-author').value.trim()), 
+            t = sanitizeInput(document.getElementById('input-title').value.trim()), 
+            pw = document.getElementById('input-post-pw').value.trim(); 
+        if (!a || !t) return alert('닉네임과 제목을 입력하세요.'); 
+        if (currentBlocks.length === 0) return alert('최소 하나의 블록을 추가하세요.'); 
+        if (isAdminUser(a)) { if (prompt("관리자 비밀번호:") !== APW) return alert('불일치'); }
+        if (atab === 'notice' && !isAdminUser(a)) return alert('공지사항은 관리자만 작성할 수 있습니다.');
+        var content = blocksToHTML(); 
+        var dt = new Date(), ds = dt.toISOString().slice(0, 10), ts = dt.toTimeString().slice(0, 8); 
+        if (eid) { var p = core.find(function(x) { return x.id === eid }); if (!p) return; if (!verifyPostPassword(p)) return; p.title = t; p.author = a; p.content = content; p.date = ds; p.time = ts; if (pw) p.postPw = pw; sd(); eid = null; } 
+        else { core.unshift({ id: Date.now(), c: atab, title: t, author: a, date: ds, time: ts, content: content, likes: 0, views: 1, comments: [], pinned: false, userId: cuid, postPw: pw || '' }); sd(); } 
+        hasEditorContent = false; tE(false); rsf(); 
+    }
+
+    function handleBoardClick(e) {
+        var target = e.target; var action = target.closest('[data-action]'); if (action) { e.stopPropagation(); var actionType = action.getAttribute('data-action'); var postId = parseInt(action.getAttribute('data-post-id')); var po = core.find(function(x) { return x.id === postId }); if (actionType === 'like') { if (po) { po.likes++; sd(); rsf(); } return; } if (actionType === 'bookmark') { var i = bms.indexOf(postId); if (i > -1) bms.splice(i, 1); else bms.push(postId); sb(bms); rsf(); return; } if (actionType === 'pin') { if (prompt("관리자 비밀번호:") !== APW) return; if (!po) return; if (ppid === postId) { ppid = null; po.pinned = false; } else { if (ppid) { var op = core.find(function(x) { return x.id === ppid }); if (op) op.pinned = false; } ppid = postId; po.pinned = true; } sd(); rsf(); return; } if (actionType === 'edit') { if (!po) return; if (!verifyPostPassword(po)) return; eid = postId; hasEditorContent = true; tE(true); document.getElementById('input-author').value = po.author; document.getElementById('input-title').value = po.title; document.getElementById('input-post-pw').value = po.postPw || ''; currentBlocks = htmlToBlocks(po.content); renderBlocks(); return; } if (actionType === 'delete') { if (!po) return; if (!verifyPostPassword(po)) return; if (confirm('정말 삭제하시겠어요?')) { core = core.filter(function(x) { return x.id !== postId }); sd(); if (atab !== 'home') rsf(); else rhl(); } return; } if (actionType === 'comment') { var n = sanitizeInput(document.getElementById('c-nick-' + postId).value.trim()), txt = sanitizeInput(document.getElementById('c-text-' + postId).value.trim()), cpw = document.getElementById('c-pw-' + postId) ? document.getElementById('c-pw-' + postId).value.trim() : ''; if (!n || !txt) return; if (isAdminUser(n)) { if (prompt("관리자:") !== APW) return; } if (po) { po.comments.push({ id: Date.now(), nickname: n, text: txt, reactions: { '😁': 0, '🫢': 0, '😢': 0, '😡': 0, '💗': 0 }, replies: [], userId: cuid, commentPw: cpw }); sd(); rsf(); } return; } if (actionType === 'reply-toggle') { var cid = action.getAttribute('data-comment-id'); var zone = document.getElementById('r-zone-' + cid); if (zone) zone.classList.toggle('hidden'); return; } if (actionType === 'reply') { var cid2 = parseInt(action.getAttribute('data-comment-id')), rn = sanitizeInput(document.getElementById('r-nick-' + cid2).value.trim()), rt = sanitizeInput(document.getElementById('r-text-' + cid2).value.trim()), rpw = document.getElementById('r-pw-' + cid2) ? document.getElementById('r-pw-' + cid2).value.trim() : ''; if (!rn || !rt) return; if (isAdminUser(rn)) { if (prompt("관리자:") !== APW) return; } if (po) { var c = po.comments.find(function(x) { return x.id === cid2 }); if (c) { c.replies.push({ id: Date.now(), nickname: rn, text: rt, userId: cuid, replyPw: rpw }); sd(); rsf(); } } return; } if (actionType === 'reaction') { var cid3 = parseInt(action.getAttribute('data-comment-id')), sym = action.getAttribute('data-symbol'); if (po) { var c2 = po.comments.find(function(x) { return x.id === cid3 }); if (c2) { if (!c2.reactions[sym]) c2.reactions[sym] = 0; c2.reactions[sym]++; sd(); rsf(); } } return; } return; } if (target.closest('button') || target.closest('input') || target.closest('textarea')) return; }
+
+    function editComment(postId, commentId) { var po = core.find(function(x) { return x.id === postId }); if (!po) return; var c = po.comments.find(function(x) { return x.id === commentId }); if (!c) return; if (!verifyCommentPassword(po, c)) return; var newText = prompt("댓글을 수정하세요:", c.text); if (newText && newText.trim()) { c.text = sanitizeInput(newText.trim()); sd(); rsf(); } }
+    function deleteComment(postId, commentId) { var po = core.find(function(x) { return x.id === postId }); if (!po) return; var c = po.comments.find(function(x) { return x.id === commentId }); if (!c) return; if (!verifyCommentPassword(po, c)) return; if (confirm('댓글을 삭제하시겠어요?')) { po.comments = po.comments.filter(function(x) { return x.id !== commentId }); sd(); rsf(); } }
+    function editReply(postId, commentId, replyId) { var po = core.find(function(x) { return x.id === postId }); if (!po) return; var c = po.comments.find(function(x) { return x.id === commentId }); if (!c) return; var r = c.replies.find(function(x) { return x.id === replyId }); if (!r) return; if (r.userId !== cuid && prompt("관리자 비밀번호:") !== APW) return; var newText = prompt("대댓글을 수정하세요:", r.text); if (newText && newText.trim()) { r.text = sanitizeInput(newText.trim()); sd(); rsf(); } }
+    function deleteReply(postId, commentId, replyId) { var po = core.find(function(x) { return x.id === postId }); if (!po) return; var c = po.comments.find(function(x) { return x.id === commentId }); if (!c) return; var r = c.replies.find(function(x) { return x.id === replyId }); if (!r) return; if (r.userId !== cuid && prompt("관리자 비밀번호:") !== APW) return; if (confirm('대댓글을 삭제하시겠어요?')) { c.replies = c.replies.filter(function(x) { return x.id !== replyId }); sd(); rsf(); } }
+
+    function rsf() {
+        var s = document.getElementById('board-stream-feed'); s.innerHTML = '';
+        var l = core.filter(function(p) { return p.c === atab; });
+        if (skw) l = core.filter(function(p) { return p.title.toLowerCase().includes(skw) || p.content.toLowerCase().includes(skw) || p.author.toLowerCase().includes(skw); });
+        l.sort(function(a, b) { if (a.pinned && !b.pinned) return -1; if (!a.pinned && b.pinned) return 1; return b.id - a.id; });
+        if (l.length === 0) { s.innerHTML = '<div class="text-center py-8 text-muted">아직 기록이 없습니다.</div>'; document.getElementById('pagination-area').classList.add('hidden'); return; }
+        var tp = Math.ceil(l.length / 10), si = (cp - 1) * 10, pl = l.slice(si, si + 10); rPg(tp);
+        pl.forEach(function(post) {
+            var ch = '';
+            post.comments.forEach(function(c) {
+                var rh = ''; if (c.replies) c.replies.forEach(function(r) { var rBadge = getAdminBadge(r.nickname); rh += '<div class="reply-item"><b>↳ ' + (rBadge ? '' : r.nickname) + rBadge + ':</b> ' + r.text; if (r.userId === cuid || cuid === 'admin') { rh += '<button onclick="editReply(' + post.id + ',' + c.id + ',' + r.id + ')" class="btn-mini-danger">수정</button><button onclick="deleteReply(' + post.id + ',' + c.id + ',' + r.id + ')" class="btn-mini-danger">삭제</button>'; } rh += '</div>'; });
+                var rb = '<div class="reaction-row">'; ['😁','🫢','😢','😡','💗'].forEach(function(e) { var cnt = c.reactions[e] || 0; rb += '<button data-action="reaction" data-post-id="' + post.id + '" data-comment-id="' + c.id + '" data-symbol="' + e + '" class="reaction-dot ' + (cnt > 0 ? 'active' : '') + '">' + e + ' ' + (cnt > 0 ? cnt : '') + '</button>'; }); rb += '</div>';
+                var cBadge = getAdminBadge(c.nickname);
+                ch += '<div class="comment-item"><b class="comment-nick">' + (cBadge ? '' : c.nickname) + cBadge + '</b><span class="comment-text">' + c.text + '</span>' + rb;
+                if (c.userId === cuid || cuid === 'admin') { ch += '<button onclick="editComment(' + post.id + ',' + c.id + ')" class="btn-mini-danger">수정</button><button onclick="deleteComment(' + post.id + ',' + c.id + ')" class="btn-mini-danger">삭제</button>'; }
+                ch += '<button data-action="reply-toggle" data-comment-id="' + c.id + '" class="btn-mini btn-mini-ghost">답글</button><div id="r-zone-' + c.id + '" class="hidden mt-3"><div class="comment-input-row"><input id="r-nick-' + c.id + '" class="input-mini" placeholder="닉네임" maxlength="10"><input id="r-text-' + c.id + '" class="input-mini" placeholder="대댓글"><input id="r-pw-' + c.id + '" type="password" class="input-mini" placeholder="비번"><button data-action="reply" data-post-id="' + post.id + '" data-comment-id="' + c.id + '" class="btn-mini">등록</button></div></div>' + rh + '</div>';
+            });
+            var iP = post.pinned === true, iB = bms.indexOf(post.id) > -1;
+            var authorBadge = getAdminBadge(post.author);
+            var authorDisplay = (authorBadge ? '' : post.author) + authorBadge;
+            var d = document.createElement('div'); d.className = 'card'; d.setAttribute('data-post-id', post.id);
+            d.innerHTML = '<div class="card-header"><div>' + (iP ? '<span class="badge-pin">📌 고정</span>' : '') + '<span class="card-title">' + post.title + '</span></div><span class="card-meta">' + authorDisplay + ' · ' + post.date + ' · 👁 ' + post.views + '</span></div><div class="card-body">' + post.content + '</div><div class="btn-group"><button data-action="like" data-post-id="' + post.id + '" class="btn-sm btn-like">❤️ ' + post.likes + '</button><button data-action="bookmark" data-post-id="' + post.id + '" class="btn-sm ' + (iB ? 'btn-bookmark active' : '') + '">' + (iB ? '★' : '☆') + ' 북마크</button><button data-action="pin" data-post-id="' + post.id + '" class="btn-sm">📌 ' + (iP ? '해제' : '고정') + '</button><button data-action="edit" data-post-id="' + post.id + '" class="btn-sm">✏️ 수정</button><button data-action="delete" data-post-id="' + post.id + '" class="btn-sm" style="color:#C06060">🗑️ 삭제</button></div><div class="comment-section"><div class="comment-title">💬 댓글 (' + post.comments.length + ')</div>' + ch + '<div class="comment-input-row"><input id="c-nick-' + post.id + '" class="input-mini" placeholder="닉네임" maxlength="10"><input id="c-text-' + post.id + '" class="input-mini" placeholder="댓글"><input id="c-pw-' + post.id + '" type="password" class="input-mini" placeholder="비번"><button data-action="comment" data-post-id="' + post.id + '" class="btn-mini">등록</button></div></div>'; s.appendChild(d);
+        });
+    }
+    function rPg(tp) { var pa = document.getElementById('pagination-area'); if (tp <= 1) { pa.classList.add('hidden'); return; } pa.classList.remove('hidden'); var h = ''; for (var i = 1; i <= tp; i++) h += '<button data-page="' + i + '" class="page-btn ' + (i === cp ? 'active' : '') + '">' + i + '</button>'; pa.innerHTML = h; }
+    function cP(p) { cp = p; rsf(); }
+
+    function openMailboxMenu() { var ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'mailbox-menu-overlay'; ov.innerHTML = '<div class="modal-card" style="max-width:340px;"><div class="modal-header">📮 우체통<button class="modal-close" onclick="document.getElementById(\'mailbox-menu-overlay\').remove()">×</button></div><div class="modal-body text-center"><button class="btn-sm w-full mb-3" style="padding:14px;font-size:13px;border:2px solid var(--accent-amber);color:var(--accent-amber);font-weight:600;" onclick="document.getElementById(\'mailbox-menu-overlay\').remove();viewMailbox()">📬 우체통 확인하기</button><button class="btn-sm w-full" style="padding:14px;font-size:13px;background:var(--accent-amber);color:white;border:none;font-weight:600;" onclick="document.getElementById(\'mailbox-menu-overlay\').remove();writeMailbox()">✉️ 우체통에 보내기</button></div></div>'; document.body.appendChild(ov); ov.onclick = function(e) { if (e.target === ov) ov.remove(); }; }
+    function viewMailbox() { var ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'mailbox-view-overlay'; var html = '<div class="modal-card"><div class="modal-header">📬 받은 메모<button class="modal-close" onclick="document.getElementById(\'mailbox-view-overlay\').remove()">×</button></div><div class="modal-body">'; if (mailbox.length === 0) { html += '<p class="text-muted text-center py-8">아직 메모가 없어요.</p>'; } else { html += '<div class="postit-grid">'; mailbox.forEach(function(m) { html += '<div class="postit-note"><div class="postit-author">' + sanitizeInput(m.nickname) + '</div><div>' + sanitizeInput(m.content) + '</div></div>'; }); html += '</div>'; } html += '</div></div>'; ov.innerHTML = html; document.body.appendChild(ov); ov.onclick = function(e) { if (e.target === ov) ov.remove(); }; }
+    function writeMailbox() { var ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'mailbox-write-overlay'; ov.innerHTML = '<div class="modal-card" style="max-width:360px;"><div class="modal-header">✉️ 메모 남기기<button class="modal-close" onclick="document.getElementById(\'mailbox-write-overlay\').remove()">×</button></div><div class="modal-body"><p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">짧은 방명록을 남겨보세요.</p><input id="mail-nick" class="editor-input" placeholder="닉네임" maxlength="10"><textarea id="mail-text" class="editor-input" placeholder="내용" style="height:70px;resize:none;" maxlength="200"></textarea><button onclick="submitMailbox()" class="btn-sm w-full" style="background:var(--accent-amber);color:white;border:none;padding:13px;font-size:13px;font-weight:600;margin-top:6px;">보내기</button></div></div>'; document.body.appendChild(ov); ov.onclick = function(e) { if (e.target === ov) ov.remove(); }; }
+    function submitMailbox() { var n = sanitizeInput(document.getElementById('mail-nick').value.trim()), t = sanitizeInput(document.getElementById('mail-text').value.trim()); if (!n || !t) return alert('닉네임과 내용을 입력해주세요.'); mailbox.push({ id: Date.now(), nickname: n, content: t }); sm(mailbox); document.getElementById('mailbox-write-overlay').remove(); alert('메모가 우체통에 도착했어요! 📮'); }
+    function showDailyBook() { var dailyBooks = [ { title: "어린 왕자", author: "생텍쥐페리", desc: "순수함과 본질의 가치를 일깨우는 세계적 명작" }, { title: "데미안", author: "헤르만 헤세", desc: "자아를 찾아가는 한 청년의 성장 이야기" }, { title: "아몬드", author: "손원평", desc: "감정을 느끼지 못하는 소년이 세상을 배워가는 이야기" }, { title: "미드나잇 라이브러리", author: "매트 헤이그", desc: "다른 선택의 삶을 살아보는 상상 여행" }, { title: "연금술사", author: "파울로 코엘료", desc: "꿈을 찾아 떠나는 한 소년의 여정" } ]; var today = new Date(); var book = dailyBooks[today.getDate() % dailyBooks.length]; var ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'daily-book-overlay'; ov.innerHTML = '<div class="modal-card" style="max-width:360px;"><div class="modal-header">🐶 오늘의 추천도서<button class="modal-close" onclick="document.getElementById(\'daily-book-overlay\').remove()">×</button></div><div class="modal-body text-center"><div style="font-size:44px;margin-bottom:10px;">📚</div><div style="font-family:\'Noto Serif KR\',serif;font-size:18px;font-weight:600;color:var(--text-primary);margin-bottom:4px;">' + book.title + '</div><div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">' + book.author + '</div><div style="font-size:12px;color:var(--text-secondary);line-height:1.8;background:var(--bg-warm);padding:14px;border-radius:var(--radius-sm);">' + book.desc + '</div><p style="font-size:10px;color:var(--text-muted);margin-top:10px;">오늘의 추천은 날짜에 따라 바뀝니다 🐾</p></div></div>'; document.body.appendChild(ov); ov.onclick = function(e) { if (e.target === ov) ov.remove(); }; }
+    function oGacha() { var ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'gacha-overlay'; var gachaHTML = '<div class="modal-card" style="max-width:560px;"><div class="modal-header">🎰 랜덤독서가챠<button class="modal-close" onclick="document.getElementById(\'gacha-overlay\').remove()">×</button></div><div class="modal-body"><p class="text-muted text-center mb-3" style="font-size:11px;">원하는 감정 카테고리를 골라 투명 가챠를 돌려보세요!</p><div class="gacha-grid">'; gachaCategories.forEach(function(c, i) { gachaHTML += '<div class="gacha-item" onclick="pullGachaWithAnimation(' + i + ', this)" id="gacha-' + i + '"><span class="capsule-highlight"></span><span class="capsule-line"></span><span class="gacha-emoji">✉️</span><span class="gacha-label">' + c.title + '</span><span class="gacha-category-text">감정 카테고리</span></div>'; }); gachaHTML += '</div><div id="gacha-result" class="mt-3"></div></div></div>'; ov.innerHTML = gachaHTML; document.body.appendChild(ov); ov.onclick = function(e) { if (e.target === ov) ov.remove(); }; }
+    function pullGachaWithAnimation(i, el) { if (el.classList.contains('spinning')) return; el.classList.add('spinning'); setTimeout(function() { el.classList.remove('spinning'); pullGacha(i); setTimeout(function() { var resultEl = document.getElementById('gacha-result'); if (resultEl) { resultEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 100); }, 800); }
+    function pullGacha(i) { var cat = gachaCategories[i], pick = cat.books[Math.floor(Math.random() * cat.books.length)]; document.getElementById('gacha-result').innerHTML = '<div class="gacha-result-card" style="cursor:pointer;" onclick="showGachaBookDetail(\'' + pick.title.replace(/'/g,"\\'") + '\', \'' + pick.author.replace(/'/g,"\\'") + '\', \'' + pick.desc.replace(/'/g,"\\'") + '\')"><div style="font-size:36px;">📖</div><div style="font-family:\'Noto Serif KR\',serif;font-size:17px;font-weight:600;color:var(--text-primary);margin:6px 0;">' + pick.title + '</div><div style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">' + pick.author + '</div><div style="font-size:11px;color:var(--text-secondary);">' + pick.desc + '</div><button onclick="event.stopPropagation(); pullGachaWithAnimation(' + i + ', document.getElementById(\'gacha-' + i + '\'))" class="btn-sm" style="margin-top:10px;background:var(--accent-amber);color:white;border:none;">🔄 다시 뽑기</button></div>'; }
+    function showGachaBookDetail(title, author, desc) { var ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'gacha-detail-overlay'; ov.innerHTML = '<div class="modal-card" style="max-width:380px;"><div class="modal-header">📖 추천 도서 상세<button class="modal-close" onclick="document.getElementById(\'gacha-detail-overlay\').remove()">×</button></div><div class="modal-body text-center"><div style="font-size:48px;margin-bottom:12px;">📚</div><div style="font-family:\'Noto Serif KR\',serif;font-size:20px;font-weight:600;color:var(--text-primary);margin-bottom:6px;">' + title + '</div><div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">' + author + '</div><div style="font-size:13px;color:var(--text-secondary);line-height:1.8;background:var(--bg-warm);padding:16px;border-radius:var(--radius-sm);text-align:left;">' + desc + '</div><button onclick="document.getElementById(\'gacha-detail-overlay\').remove()" class="btn-sm" style="margin-top:16px;background:var(--accent-amber);color:white;border:none;width:100%;padding:12px;">확인</button></div></div>'; document.body.appendChild(ov); ov.onclick = function(e) { if (e.target === ov) ov.remove(); }; }
+    function openDebateChoice() { var ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'debate-choice-overlay'; ov.innerHTML = '<div class="modal-card" style="max-width:380px;"><div class="modal-header">🛖 토론하기<button class="modal-close" onclick="document.getElementById(\'debate-choice-overlay\').remove()">×</button></div><div class="modal-body text-center"><p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;">누구와 토론하시겠어요?</p><button class="btn-sm w-full mb-3" style="padding:14px;font-size:13px;border:2px solid var(--accent-amber);color:var(--accent-amber);font-weight:600;" onclick="document.getElementById(\'debate-choice-overlay\').remove();openAIDebateCategory()">👩🏻‍🏫 AI부원과 토론하기</button><button class="btn-sm w-full" style="padding:14px;font-size:13px;background:var(--accent-amber);color:white;border:none;font-weight:600;" onclick="document.getElementById(\'debate-choice-overlay\').remove();sT(\'debate-board\')">👥 친구와 토론하기</button></div></div>'; document.body.appendChild(ov); ov.onclick = function(e) { if (e.target === ov) ov.remove(); }; }
+    function openAIDebateCategory() { var ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'ai-cat-overlay'; var cats = Object.keys(aiDebateBooks); ov.innerHTML = '<div class="modal-card" style="max-width:380px;"><div class="modal-header">👩🏻‍🏫 AI부원과 토론<button class="modal-close" onclick="document.getElementById(\'ai-cat-overlay\').remove()">×</button></div><div class="modal-body">' + cats.map(function(c) { return '<button class="btn-sm w-full mb-3" style="padding:13px;font-size:13px;font-weight:500;text-align:center;" onclick="document.getElementById(\'ai-cat-overlay\').remove();showAIBooks(\'' + c + '\')">' + c + '</button>'; }).join('') + '</div></div>'; document.body.appendChild(ov); ov.onclick = function(e) { if (e.target === ov) ov.remove(); }; }
+    function showAIBooks(cat) { var books = aiDebateBooks[cat]; var ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'ai-books-overlay'; var h = '<div class="modal-card"><div class="modal-header">📖 ' + cat + '<button class="modal-close" onclick="document.getElementById(\'ai-books-overlay\').remove()">×</button></div><div class="modal-body" style="max-height:55vh;overflow-y:auto;">'; books.forEach(function(b) { h += '<div class="btn-sm w-full mb-2" style="padding:11px;font-size:12px;text-align:left;cursor:pointer;" onclick="document.getElementById(\'ai-books-overlay\').remove();startAIDebate(\'' + b.title.replace(/'/g,"\\'") + '\',\'' + b.author.replace(/'/g,"\\'") + '\',\'' + b.summary.replace(/'/g,"\\'") + '\',\'' + b.analysis.replace(/'/g,"\\'") + '\',\'' + b.question.replace(/'/g,"\\'") + '\')">📖 ' + b.title + ' <span style="color:var(--text-muted);font-size:10px;">- ' + b.author + '</span></div>'; }); h += '</div></div>'; ov.innerHTML = h; document.body.appendChild(ov); ov.onclick = function(e) { if (e.target === ov) ov.remove(); }; }
+    function startAIDebate(title, author, summary, analysis, question) { aiChatHistory = []; var ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'ai-debate-overlay'; ov.innerHTML = '<div class="modal-card"><div class="modal-header">👩🏻‍🏫 AI부원: ' + title + '<button class="modal-close" onclick="document.getElementById(\'ai-debate-overlay\').remove()">×</button></div><div class="modal-body" id="ai-debate-msgs"><div style="margin-bottom:10px;"><div class="debate-bubble ai"><b>👩🏻‍🏫 핵심 요약:</b><br>' + summary + '</div></div><div style="margin-bottom:10px;"><div class="debate-bubble ai"><b>📖 심층 분석:</b><br>' + analysis + '</div></div><div class="text-center"><button onclick="startAIDiscussion(\'' + question.replace(/'/g,"\\'") + '\',\'' + title.replace(/'/g,"\\'") + '\')" class="btn-sm" style="background:var(--accent-amber);color:white;border:none;padding:11px 22px;font-size:12px;">🗣️ 토론 시작</button></div></div></div>'; document.body.appendChild(ov); ov.onclick = function(e) { if (e.target === ov) ov.remove(); }; }
+    function startAIDiscussion(q, title) { var msgs = document.getElementById('ai-debate-msgs'); if (!msgs) return; msgs.querySelector('.text-center').remove(); msgs.innerHTML += '<div class="debate-bubble ai" style="margin-bottom:10px;"><b>👩🏻‍🏫 AI부원의 질문:</b><br>' + q + '</div><div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;"><input id="ai-user-input" class="editor-input" placeholder="답변을 입력하세요..." onkeypress="if(event.key==\'Enter\')sendAIMessage(\'' + title + '\')" style="flex:1;min-width:120px;"><button onclick="sendAIMessage(\'' + title + '\')" class="btn-sm" style="background:var(--accent-amber);color:white;border:none;white-space:nowrap;">전송</button></div>'; msgs.scrollTop = msgs.scrollHeight; }
+    function sendAIMessage(title) { var input = document.getElementById('ai-user-input'); if (!input) return; var msg = sanitizeInput(input.value.trim()); if (!msg) return; var msgs = document.getElementById('ai-debate-msgs'); if (!msgs) return; msgs.innerHTML += '<div class="debate-bubble user" style="margin-top:8px;">' + msg + '</div>'; input.value = ''; msgs.scrollTop = msgs.scrollHeight; var ctx = { summary: '', analysis: '', question: '' }; for (var cat in aiDebateBooks) { var bk = aiDebateBooks[cat].find(function(b) { return b.title === title }); if (bk) { ctx = bk; break; } } setTimeout(function() { var resp = getAIBuddyResponse(msg, ctx, title); msgs.innerHTML += '<div class="debate-bubble ai" style="margin-top:8px;"><b>👩🏻‍🏫 AI부원:</b><br>' + resp.reply + '</div>'; msgs.scrollTop = msgs.scrollHeight; }, 1200); }
+
+    console.log('📖 bookmarkclub이 준비되었습니다!');
+    console.log('🔥 Firebase 실시간 연동 + 보안 비밀번호 적용 완료!');
+</script>
+</html>
